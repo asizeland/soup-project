@@ -29,9 +29,10 @@
         <h1>Warm up to <span>SoupOS</span>.</h1>
         <p class="hero-text">
           SoupOS is a glibc-based Linux distribution built around
-          <strong>Yakimo</strong>, a Rust package manager that builds software from
+          <strong>Yakimo</strong>, a package manager that builds software from
           source and keeps every build in a versioned store. It pairs a familiar
-          FHS filesystem and OpenRC with transactional package management and undo.
+          FHS filesystem and OpenRC with transactional package management and
+          generations.
         </p>
         <div class="hero-actions">
           <a class="button primary" href="#getting-started">Try SoupOS</a>
@@ -63,7 +64,7 @@
           </article>
           <article class="card">
             <h3>NixOS</h3>
-            <p><code>/usr</code> For its immutability, reproducibility and tooling which helps users achieve perfectly functional systems.</p>
+            <p>For its immutability, reproducibility and tooling which helps users achieve perfectly functional systems.</p>
           </article>
         </div>
       </div>
@@ -141,6 +142,11 @@ pkg undo</code></pre>
           You can try SoupOS with the experimental installer ISO or bootstrap a
           stage 3 archive manually onto a target partition.
         </p>
+        <aside class="notice" aria-label="Project status notice">
+          <strong>Early bootstrap stage:</strong> SoupOS boots in QEMU and on physical
+          test hardware, and has an experimental UEFI installer ISO. It is intended
+          for testing and development, not production or daily-driver use yet.
+        </aside>
         <div class="steps">
           <div class="step">
             <span class="step-number">1</span>
