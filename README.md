@@ -1,6 +1,8 @@
 # soup-project
 Github project page for SoupOS
 
+Project website: https://asizeland.github.io/soup-project/ (source in `index.html` and `styles.css`).
+
 ## Documentation
 
 Project and package-manager documentation (moved from `Yaki-Imo/docs/`):

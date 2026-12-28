@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SoupOS — a source-first Linux distribution built around the Yakimo package manager.">
+  <title>SoupOS — A source-first Linux distribution</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#">SoupOS</a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="#about">About</a>
+        <a href="#yakimo">Yakimo</a>
+        <a href="#status">Status</a>
+        <a href="#getting-started">Getting started</a>
+        <a href="#docs">Docs</a>
+        <a href="https://github.com/asizeland/soup-project">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">A Linux distribution in active development</p>
+        <h1>Warm up to <span>SoupOS</span>.</h1>
+        <p class="hero-text">
+          SoupOS is a glibc-based Linux distribution built around
+          <strong>Yakimo</strong>, a Rust package manager that builds software from
+          source and keeps every build in a versioned store. It pairs a familiar
+          FHS filesystem and OpenRC with transactional package management and undo.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#getting-started">Try SoupOS</a>
+          <a class="button secondary" href="https://github.com/asizeland/Yaki-Imo">Yakimo on GitHub</a>
+        </div>
+        <aside class="notice" aria-label="Project status notice">
+          <strong>Early bootstrap stage:</strong> SoupOS boots in QEMU and on physical
+          test hardware, and has an experimental UEFI installer ISO. It is intended
+          for testing and development, not production or daily-driver use yet.
+        </aside>
+      </div>
+    </section>
+
+    <section id="about" class="section">
+      <div class="container">
+        <h2>A small, inspectable base system</h2>
+        <p class="lead">
+          SoupOS starts from a reproducible stage 3 archive and builds its packages
+          from source using small, declarative recipe files.
+        </p>
+        <div class="grid three">
+          <article class="card">
+            <h3>Source-first by design</h3>
+            <p>Packages are compiled locally from pinned sources rather than downloaded as prebuilt binaries.</p>
+          </article>
+          <article class="card">
+            <h3>Traditional userspace</h3>
+            <p>Built on glibc with SysVinit, OpenRC, eudev, D-Bus, and NetworkManager, booted via GRUB on x86_64 UEFI.</p>
+          </article>
+          <article class="card">
+            <h3>Ordinary FHS tree</h3>
+            <p><code>/usr</code> looks like a normal Linux filesystem. Package files live in a store and are linked into place with relative symlinks.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="yakimo" class="section alt">
+      <div class="container">
+        <h2>Yakimo: the <code>pkg</code> package manager</h2>
+        <p class="lead">
+          Yakimo combines a store-based layout with a traditional Linux directory tree.
+          Its identity model tracks exactly how each package was built.
+        </p>
+        <div class="grid two">
+          <article class="card">
+            <h3>Identity beyond name and version</h3>
+            <p>
+              Every build is identified by its architecture, ABI tag, and non-default
+              build options. Two variants of the same version can coexist safely in the store.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Build options and link awareness</h3>
+            <p>
+              Gentoo-style build options let you toggle features. ELF link-interface
+              inspection decides which dependent packages genuinely need rebuilding.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Sandboxed builds &amp; debug shells</h3>
+            <p>
+              Builds run in Bubblewrap sandboxes without network access. An interactive
+              debug shell lets package authors reproduce and fix failures quickly.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Generations, undo &amp; typed hooks</h3>
+            <p>
+              Transactions are recorded in SQLite with restorable generations. Maintenance
+              tasks run through reviewed, declarative hooks instead of arbitrary scripts.
+            </p>
+          </article>
+        </div>
+        <pre><code># Install a package (builds from source)
+pkg install hello
+
+# Toggle build options for a package
+pkg install ffmpeg --opt x11=0 --opt pulseaudio=1
+
+# Preview and undo changes
+pkg upgrade --dry-run
+pkg undo</code></pre>
+      </div>
+    </section>
+
+    <section id="status" class="section">
+      <div class="container">
+        <h2>Current status and limits</h2>
+        <p class="lead">
+          Honest boundaries for the first public bootstrap images and installer.
+        </p>
+        <ul class="limits-list">
+          <li><strong>Hardware target:</strong> x86_64 UEFI with an ext4 root filesystem only. No BIOS boot support yet.</li>
+          <li><strong>Partitioning:</strong> The installer does not partition whole disks automatically and never formats the EFI partition.</li>
+          <li><strong>Secure Boot:</strong> The ISO is not Secure Boot signed; Secure Boot may need to be disabled in firmware.</li>
+          <li><strong>Build time:</strong> Kernel and package source builds can take a long time and need network access for uncached sources.</li>
+          <li><strong>Test configuration:</strong> The stage 3 test setup starts passwordless root consoles on tty1 and ttyS0. Use only on isolated test machines until a real login stack is configured.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="getting-started" class="section alt">
+      <div class="container">
+        <h2>Getting started</h2>
+        <p class="lead">
+          You can try SoupOS with the experimental installer ISO or bootstrap a
+          stage 3 archive manually onto a target partition.
+        </p>
+        <div class="steps">
+          <div class="step">
+            <span class="step-number">1</span>
+            <div>
+              <h3>Build the installer ISO</h3>
+              <p>From an x86_64 Nix host, run <code>build-installer.sh</code> in the installer repository. It embeds and verifies the stage 3 archive.</p>
+            </div>
+          </div>
+          <div class="step">
+            <span class="step-number">2</span>
+            <div>
+              <h3>Write to a USB drive</h3>
+              <p>Write the ISO to a whole USB device with <code>dd</code> and boot it through your machine's UEFI boot menu.</p>
+            </div>
+          </div>
+          <div class="step">
+            <span class="step-number">3</span>
+            <div>
+              <h3>Run <code>yakimo-install</code></h3>
+              <p>The guided installer reviews root and EFI partitions with you, extracts stage 3, installs the kernel, and sets up GRUB.</p>
+            </div>
+          </div>
+        </div>
+        <p>
+          Read the full
+          <a href="https://github.com/asizeland/soup-project/blob/main/installation-media.md">installation media guide</a>
+          or the
+          <a href="https://github.com/asizeland/soup-project/blob/main/test-device-bootstrap.md">physical test-device bootstrap procedure</a>
+          before running any commands — writing an ISO or formatting a partition erases data.
+        </p>
+      </div>
+    </section>
+
+    <section id="docs" class="section">
+      <div class="container">
+        <h2>Documentation and repositories</h2>
+        <div class="grid two">
+          <article class="card">
+            <h3>Project documentation</h3>
+            <ul class="link-list">
+              <li><a href="https://github.com/asizeland/soup-project/blob/main/user-guide.md">Yakimo User Guide</a> — everyday commands, options, config files, undo</li>
+              <li><a href="https://github.com/asizeland/soup-project/blob/main/technical-manual.md">Yakimo Technical Manual</a> — transactions, store, ABI tags, security</li>
+              <li><a href="https://github.com/asizeland/soup-project/blob/main/developers-manual.md">Developer's Manual</a> — source layout and contributing</li>
+              <li><a href="https://github.com/asizeland/soup-project/blob/main/pkg-spec-v15-consolidated.md">Yakimo Specification</a> — consolidated v15 specification</li>
+              <li><a href="https://github.com/asizeland/soup-project/blob/main/future-items.md">Future Items</a> — roadmap and developer tooling notes</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Repositories</h3>
+            <ul class="link-list">
+              <li><a href="https://github.com/asizeland/soup-project">asizeland/soup-project</a> — project and package-manager documentation</li>
+              <li><a href="https://github.com/asizeland/Yaki-Imo">asizeland/Yaki-Imo</a> — Yakimo package manager written in Rust</li>
+              <li><a href="https://github.com/asizeland/ports">asizeland/ports</a> — package recipe tree</li>
+              <li><a href="https://github.com/asizeland/yakimo-stage3">asizeland/yakimo-stage3</a> — stage 3 build scripts and package selection</li>
+              <li><a href="https://github.com/asizeland/soupos-installer">asizeland/soupos-installer</a> — installer ISO and live-image scripts</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>SoupOS &amp; Yakimo — BSD 3-Clause License · Copyright (c) 2026 asizeland</p>
+    </div>
+  </footer>
+</body>
+</html>
