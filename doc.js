@@ -42,7 +42,7 @@ function rewriteSpecialLinks(baseDir) {
 async function fetchMarkdown(file) {
   const locations = [`content/${file}`, file];
   for (const location of locations) {
-    const response = await fetch(location);
+    const response = await fetch(location, { cache: 'no-cache' });
     if (response.ok) {
       const baseDir = location.startsWith('content/') ? 'content/' : '';
       return { markdown: await response.text(), baseDir };
