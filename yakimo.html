@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Yakimo — the source-first package manager used by SoupOS.">
+  <title>Yakimo — SoupOS</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">SoupOS</a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="index.html#about">About</a>
+        <a href="doc.html?file=Project.md">Project</a>
+        <a href="index.html#status">Status</a>
+        <a href="index.html#getting-started">Getting started</a>
+        <a href="doc.html">Docs</a>
+        <a href="https://github.com/asizeland/soup-project">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="yakimo" class="section alt">
+      <div class="container">
+        <h2>Yakimo: the <code>pkg</code> package manager</h2>
+        <p class="lead">
+          Yakimo combines a store-based layout with a traditional Linux directory tree.
+          Its identity model tracks exactly how each package was built.
+        </p>
+        <div class="grid two">
+          <article class="card">
+            <h3>Identity beyond name and version</h3>
+            <p>
+              Every build is identified by its architecture, ABI tag, and non-default
+              build options. Two variants of the same version can coexist safely in the store.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Build options and link awareness</h3>
+            <p>
+              Gentoo-style build options let you toggle features. ELF link-interface
+              inspection decides which dependent packages genuinely need rebuilding.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Sandboxed builds &amp; debug shells</h3>
+            <p>
+              Builds run in Bubblewrap sandboxes without network access. An interactive
+              debug shell lets package authors reproduce and fix failures quickly.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Generations, undo &amp; typed hooks</h3>
+            <p>
+              Transactions are recorded in SQLite with restorable generations. Maintenance
+              tasks run through reviewed, declarative hooks instead of arbitrary scripts.
+            </p>
+          </article>
+        </div>
+        <pre><code># Install a package (builds from source)
+pkg install hello
+
+# Toggle build options for a package
+pkg install ffmpeg --opt x11=0 --opt pulseaudio=1
+
+# Preview and undo changes
+pkg upgrade --dry-run
+pkg undo</code></pre>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="container">
+        <h2>Yakimo documentation and source</h2>
+        <p class="lead">
+          Read more about using Yakimo, how it works internally, or browse the Rust source.
+        </p>
+        <div class="grid three">
+          <article class="card">
+            <h3>User Guide</h3>
+            <p>Everyday commands, recipes, build options, configuration files, and undo.</p>
+            <p><a href="doc.html?file=user-guide.md">Read the User Guide &rarr;</a></p>
+          </article>
+          <article class="card">
+            <h3>Technical Manual</h3>
+            <p>Transactions, dependency resolution, ABI tags, the store, and security machinery.</p>
+            <p><a href="doc.html?file=technical-manual.md">Read the Technical Manual &rarr;</a></p>
+          </article>
+          <article class="card">
+            <h3>Source code</h3>
+            <p>Yakimo is written in Rust. Browse the crates, tests, and packaging on GitHub.</p>
+            <p><a href="https://github.com/asizeland/Yaki-Imo">asizeland/Yaki-Imo &rarr;</a></p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>SoupOS &amp; Yakimo — BSD 3-Clause License · Copyright (c) 2026 Alexander Sizeland Fernandez</p>
+    </div>
+  </footer>
+</body>
+</html>
