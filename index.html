@@ -34,15 +34,6 @@
           FHS filesystem and OpenRC with transactional package management and
           generations.
         </p>
-        <div class="hero-actions">
-          <a class="button primary" href="#getting-started">Try SoupOS</a>
-          <a class="button secondary" href="https://github.com/asizeland/Yaki-Imo">Yakimo on GitHub</a>
-        </div>
-        <aside class="notice" aria-label="Project status notice">
-          <strong>Early bootstrap stage:</strong> SoupOS boots in QEMU and on physical
-          test hardware, and has an experimental UEFI installer ISO. It is intended
-          for testing and development, not production or daily-driver use yet.
-        </aside>
       </div>
     </section>
 
@@ -78,6 +69,7 @@
         </p>
         <ul class="limits-list">
           <li><strong>Hardware target:</strong> x86_64 UEFI with an ext4 root filesystem only. No BIOS boot support yet.</li>
+          <li><strong>Disk usage:</strong> due to several Yakimo mechanisms it currently uses a horribly high amount of disk memory.</li>
           <li><strong>Partitioning:</strong> The installer does not partition whole disks automatically and never formats the EFI partition.</li>
           <li><strong>Secure Boot:</strong> The ISO is not Secure Boot signed; Secure Boot may need to be disabled in firmware.</li>
           <li><strong>Build time:</strong> Kernel and package source builds can take a long time and need network access for uncached sources.</li>

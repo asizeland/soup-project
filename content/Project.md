@@ -1,6 +1,6 @@
 # The SoupOS project.
 
-As it stands this is a one person project. These sections are included here due to general relevance, seem more about the author of the project here [About the author](author.md).
+As it stands this is a one person project. These sections are included here due to general relevance, seem more about the author of the project here [about the author](author.md).
 
 Similarly due to this the project and author have no responsability for your system and cannot give the user guarantees.
 
@@ -17,11 +17,19 @@ This project aims to create an operating system where the tools, documentation a
 
 Despite the inspiration from Gentoo, this project does not aim to have the breadth of support for hardware and architectures, nor the same degree of flexibility. This project will make use of set defaults as a way of emphasizing correctness, creating stable and predictable outcomes, tooling should emphasize this, then providing a means for users to make full use of their systems. 
 
-The project does not aim to provide flexibility with the base system, if a user is interested in pursuing a different mixture of tools they are by all means free to do so, however this distribution simply aims to provide a rock solid foundation.
+The project does not aim to provide flexibility with the base system, if a user is interested in pursuing a different mixture of tools they are by all means free to do so, however this distribution simply aims to provide a rock solid foundation and tools which do not compromise functionality.
+
+Documentation will cover all project specific elements for the moment. 
 
   ## Package manager (Yakimo).
   When will Yakimo reach v1.0.0?
   This will be the case once there is a proper installer for the system, binary package workflows are confirmed working (even if not standard as this may be limited until further into the project's future), wayland support is added, a breadth of packages are available for users to enable most day to day activities including games.
+
+  The package manager was designed around the idea of simple intuitive commands, see basic commands and day-to-day use in the [SoupOS handbook)](user-guide.md). Furthermore, it is intended to use self-hosting friendly mechanisms allowing users to utilize their own packages and help with maintaining said package based. A number of mechanisms exist in place to ensure both correctness and avoid various issues such as undeclared dependencies. It also allows configuration to allow for users to customize various aspects of the package manager.
+
+  If you are interested in the technical aspects I suggest reading the [technical manual](technical-manual.md).
+
+  Currently, a couple factors in Yakimo cause considerably higher disk usage than you may expect. Once the project reaches v1.0.0 this will be a development focus, aiming to drastically reduce this.
 
   ## Future additions to the project.
   - Init system.
