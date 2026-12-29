@@ -13,10 +13,10 @@
       <a class="brand" href="#">SoupOS</a>
       <nav class="nav" aria-label="Main navigation">
         <a href="#about">About</a>
-        <a href="#yakimo">Yakimo</a>
+        <a href="doc.html?file=Project.md">Project</a>
         <a href="#status">Status</a>
         <a href="#getting-started">Getting started</a>
-        <a href="#docs">Docs</a>
+        <a href="doc.html">Docs</a>
         <a href="https://github.com/asizeland/soup-project">GitHub</a>
       </nav>
     </div>
@@ -67,55 +67,6 @@
             <p>For its immutability, reproducibility and tooling which helps users achieve perfectly functional systems.</p>
           </article>
         </div>
-      </div>
-    </section>
-
-    <section id="yakimo" class="section alt">
-      <div class="container">
-        <h2>Yakimo: the <code>pkg</code> package manager</h2>
-        <p class="lead">
-          Yakimo combines a store-based layout with a traditional Linux directory tree.
-          Its identity model tracks exactly how each package was built.
-        </p>
-        <div class="grid two">
-          <article class="card">
-            <h3>Identity beyond name and version</h3>
-            <p>
-              Every build is identified by its architecture, ABI tag, and non-default
-              build options. Two variants of the same version can coexist safely in the store.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Build options and link awareness</h3>
-            <p>
-              Gentoo-style build options let you toggle features. ELF link-interface
-              inspection decides which dependent packages genuinely need rebuilding.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Sandboxed builds &amp; debug shells</h3>
-            <p>
-              Builds run in Bubblewrap sandboxes without network access. An interactive
-              debug shell lets package authors reproduce and fix failures quickly.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Generations, undo &amp; typed hooks</h3>
-            <p>
-              Transactions are recorded in SQLite with restorable generations. Maintenance
-              tasks run through reviewed, declarative hooks instead of arbitrary scripts.
-            </p>
-          </article>
-        </div>
-        <pre><code># Install a package (builds from source)
-pkg install hello
-
-# Toggle build options for a package
-pkg install ffmpeg --opt x11=0 --opt pulseaudio=1
-
-# Preview and undo changes
-pkg upgrade --dry-run
-pkg undo</code></pre>
       </div>
     </section>
 
@@ -180,33 +131,33 @@ pkg undo</code></pre>
       </div>
     </section>
 
-    <section id="docs" class="section">
+    <section id="components" class="section">
       <div class="container">
-        <h2>Documentation and repositories</h2>
+        <h2>Project components</h2>
+        <p class="lead">
+          SoupOS is built from a small set of focused pieces.
+        </p>
         <div class="grid two">
           <article class="card">
-            <h3>Project documentation</h3>
-            <ul class="link-list">
-              <li><a href="doc.html?file=user-guide.md">Yakimo User Guide</a> — everyday commands, options, config files, undo</li>
-              <li><a href="doc.html?file=technical-manual.md">Yakimo Technical Manual</a> — transactions, store, ABI tags, security</li>
-              <li><a href="doc.html?file=developers-manual.md">Developer's Manual</a> — source layout and contributing</li>
-              <li><a href="doc.html?file=pkg-spec-v15-consolidated.md">Yakimo Specification</a> — consolidated v15 specification</li>
-              <li><a href="doc.html?file=future-items.md">Future Items</a> — roadmap and developer tooling notes</li>
-            </ul>
+            <h3>Yakimo</h3>
+            <p>
+              The source-first package manager behind SoupOS, providing transactional
+              installs, build options, a versioned store, and generations.
+            </p>
+            <p><a href="yakimo.html">Learn more about Yakimo &rarr;</a></p>
           </article>
           <article class="card">
-            <h3>Repositories</h3>
-            <ul class="link-list">
-              <li><a href="https://github.com/asizeland/soup-project">asizeland/soup-project</a> — project and package-manager documentation</li>
-              <li><a href="https://github.com/asizeland/Yaki-Imo">asizeland/Yaki-Imo</a> — Yakimo package manager written in Rust</li>
-              <li><a href="https://github.com/asizeland/ports">asizeland/ports</a> — package recipe tree</li>
-              <li><a href="https://github.com/asizeland/yakimo-stage3">asizeland/yakimo-stage3</a> — stage 3 build scripts and package selection</li>
-              <li><a href="https://github.com/asizeland/soupos-installer">asizeland/soupos-installer</a> — installer ISO and live-image scripts</li>
-            </ul>
+            <h3>Ports</h3>
+            <p>
+              The package recipe tree used by Yakimo to fetch and build packages
+              from source.
+            </p>
+            <p><a href="https://github.com/asizeland/ports">asizeland/ports on GitHub &rarr;</a></p>
           </article>
         </div>
       </div>
     </section>
+
   </main>
 
   <footer class="site-footer">
