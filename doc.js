@@ -25,7 +25,7 @@ function addHeadingIds() {
   });
 }
 
-function rewriteSpecialLinks() {
+function rewriteSpecialLinks(baseDir) {
   content.querySelectorAll('a[href]').forEach((link) => {
     const raw = link.getAttribute('href');
     if (/^(https?:|mailto:|#)/.test(raw)) {
@@ -35,8 +35,20 @@ function rewriteSpecialLinks() {
     if (/\.md$/i.test(pathPart)) {
       return;
     }
-    link.href = `https://github.com/asizeland/soup-project/blob/main/${raw}`;
+    link.href = `https://github.com/asizeland/soup-project/blob/main/${baseDir}${raw}`;
   });
+}
+
+async function fetchMarkdown(file) {
+  const locations = [`content/${file}`, file];
+  for (const location of locations) {
+    const response = await fetch(location);
+    if (response.ok) {
+      const baseDir = location.startsWith('content/') ? 'content/' : '';
+      return { markdown: await response.text(), baseDir };
+    }
+  }
+  throw new Error('HTTP 404');
 }
 
 function scrollToHash(hash) {
@@ -58,20 +70,16 @@ function currentFile() {
 async function loadDoc(file, pushUrl, hash) {
   content.innerHTML = '<p>Loading document&hellip;</p>';
   try {
-    const response = await fetch(file);
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-    const markdown = await response.text();
+    const { markdown, baseDir } = await fetchMarkdown(file);
     content.innerHTML = marked.parse(markdown);
     addHeadingIds();
-    rewriteSpecialLinks();
+    rewriteSpecialLinks(baseDir);
 
     const firstHeading = content.querySelector('h1');
     document.title = firstHeading
       ? `${firstHeading.textContent} — SoupOS`
       : `${file} — SoupOS`;
-    githubSource.href = `https://github.com/asizeland/soup-project/blob/main/${file}`;
+    githubSource.href = `https://github.com/asizeland/soup-project/blob/main/${baseDir}${file}`;
 
     document.querySelectorAll('.doc-sidebar a').forEach((link) => {
       const active = link.dataset.file === file;

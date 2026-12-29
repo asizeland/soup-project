@@ -1,27 +1,15 @@
 # Yakimo User Guide
 
+- **This user guide** covers installation, daily use, configuration, and packaging.
+
 Yakimo builds software on your machine from small build instructions called
 **recipes**. It stores each build separately and can undo package changes.
-At present, it builds from source; it does not yet download prebuilt packages.
+At present, it builds from source; it does not **yet** download prebuilt packages,
+I lack the infrastructure at this moment.
 
 This guide explains how to use Yakimo and how to make packages. It starts
 with the basic ideas, then gives commands and examples. Technical terms are
 explained where they are first used.
-
-The documentation has three parts:
-
-- **This user guide:** installation, daily use, configuration, and packaging.
-- **[Technical manual](technical-manual.md):** what happens inside each
-  feature and why the less obvious tools exist.
-- **[Developer's manual](developers-manual.md):** how the source code is
-  organized and how to contribute to Yakimo itself.
-
-Eventually user guide will be expanded into a larger document:
-
-- [NTBD Handbook](NTBD_Handbook.odt) which will contain the information
-  relevant to managing the base system, and most relevant day to day activities:
-  working on different kinds of documents, development, virtualization, printing
-  playing games...
 
 ## Contents
 
@@ -306,6 +294,7 @@ address. `xauth` uses that name when it creates the session's access cookie.
 For example:
 
 ```
+# /etc/localhost
 127.0.0.1 localhost my-machine
 ::1 localhost ip6-localhost
 ```
