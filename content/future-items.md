@@ -190,6 +190,41 @@ and `pkg clean` before changing code):
   worker's active tree, and only remove a tree when no active job or
   `debug-shell` session references it.
 
+## Exploratory idea: system-aware map for Yakimo
+
+Owner-proposed name ("system aware map"); exact scope is still open and should be
+confirmed when revisited. Rather than silently choosing one design, these are the
+plausible meanings worth exploring (they may also overlap or compose):
+
+- **Live-system model / query map**: a single consistent map relating installed
+  packages, store paths, owned files and symlinks, conffile and imported-config
+  state, declarative hooks, OpenRC service links, and declared ABI/link
+  interfaces. Could enable richer or faster inspection (`pkg why`, `pkg info`,
+  file-to-owner lookup, deleted-inode or service-impact analysis) and
+  pre-transaction impact previews. Open questions: which questions it answers
+  better than current SQLite queries; keeping it a derived cache/view rebuilt
+  from the DB and store manifests rather than a second source of truth; and
+  staying consistent with atomic transactions and `pkg undo`.
+- **Hardware-aware package/driver map**: maps hardware identity on a machine
+  (PCI/USB vendor:device IDs, kernel `modules.alias` modaliases, ACPI/device-tree
+  compatible strings, CPU features) to candidate kernel modules, firmware
+  packages, and graphics/display driver recipes. Could let the installer or live
+  image builder select hardware-matched packages offline, verify boot-critical
+  drivers are present before committing an install, and tailor USB images to
+  machines without bundling every firmware blob. Open questions: curated recipe
+  metadata vs generated mapping, keeping mappings current across kernel/recipe
+  bumps, and safe offline fallback plus explicit warning on unknown hardware.
+- **Declarative machine / environment map**: maps a named machine or profile to a
+  desired package set, build options, enabled services, and imported `/etc`
+  configs so several machines can share one declared map and report drift from
+  installed state. Open questions: overlap with existing `pkg profile` and
+  declarative config/hooks (`pkg config apply`), and whether this belongs in
+  `pkg` core or a separate higher-level orchestration layer.
+
+Whichever direction is chosen, preserve a single source of truth for installed
+state and amend the package-manager specification before implementing new
+schema or on-disk state.
+
 ## Rejected: rename recipe metadata to `.pkg` and `.watch`
 
 Keep the established layout:
