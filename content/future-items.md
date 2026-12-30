@@ -190,40 +190,80 @@ and `pkg clean` before changing code):
   worker's active tree, and only remove a tree when no active job or
   `debug-shell` session references it.
 
-## Exploratory idea: system-aware map for Yakimo
+## Proposed direction: system-aware map (declarative machine map)
 
-Owner-proposed name ("system aware map"); exact scope is still open and should be
-confirmed when revisited. Rather than silently choosing one design, these are the
-plausible meanings worth exploring (they may also overlap or compose):
+Owner-clarified meaning of "system aware map": primarily a **declarative map of a
+machine's desired system state** (interpretation 3 below), with the related
+hardware-aware package map (interpretation 2) also viewed by the owner as well
+aligned with the project's direction. A lower-priority query-view idea
+(interpretation 1) is noted only for later. Nothing here is implemented yet;
+amend the package-manager specification before adding new on-disk state.
 
-- **Live-system model / query map**: a single consistent map relating installed
-  packages, store paths, owned files and symlinks, conffile and imported-config
-  state, declarative hooks, OpenRC service links, and declared ABI/link
-  interfaces. Could enable richer or faster inspection (`pkg why`, `pkg info`,
-  file-to-owner lookup, deleted-inode or service-impact analysis) and
-  pre-transaction impact previews. Open questions: which questions it answers
-  better than current SQLite queries; keeping it a derived cache/view rebuilt
-  from the DB and store manifests rather than a second source of truth; and
-  staying consistent with atomic transactions and `pkg undo`.
-- **Hardware-aware package/driver map**: maps hardware identity on a machine
-  (PCI/USB vendor:device IDs, kernel `modules.alias` modaliases, ACPI/device-tree
-  compatible strings, CPU features) to candidate kernel modules, firmware
-  packages, and graphics/display driver recipes. Could let the installer or live
-  image builder select hardware-matched packages offline, verify boot-critical
-  drivers are present before committing an install, and tailor USB images to
-  machines without bundling every firmware blob. Open questions: curated recipe
-  metadata vs generated mapping, keeping mappings current across kernel/recipe
-  bumps, and safe offline fallback plus explicit warning on unknown hardware.
-- **Declarative machine / environment map**: maps a named machine or profile to a
-  desired package set, build options, enabled services, and imported `/etc`
-  configs so several machines can share one declared map and report drift from
-  installed state. Open questions: overlap with existing `pkg profile` and
-  declarative config/hooks (`pkg config apply`), and whether this belongs in
-  `pkg` core or a separate higher-level orchestration layer.
+### 1. System-aware declarative machine/environment map (owner's intended meaning)
 
-Whichever direction is chosen, preserve a single source of truth for installed
-state and amend the package-manager specification before implementing new
-schema or on-disk state.
+Maps a named machine or reusable profile to its desired package set, build
+options, enabled services, and imported `/etc` configuration files. Several
+machines can share one declared map (e.g. "laptop-dev" or "desktop-gaming"),
+receive small per-machine overrides where needed, and report how their live
+installed state differs from the map (drift / diff report) or converge toward
+it through normal `pkg` transactions.
+
+Why it fits Yakimo's existing pieces:
+- Reuse `pkg`'s resolver and transaction pipeline for convergence: applying a
+  map goes through ordinary package-set commits, store activation, and DB
+  updates so history and `pkg undo` keep working — never side-channel file edits.
+- Compose with declarative mechanisms already implemented:
+  - imported `/etc` configs (`/etc/pkg/config.d/*.toml` + `pkg config apply`),
+    where entries state destination path and literal file text without Nix-like
+    option/type checking (matches owner's stated preference for simple text);
+  - declarative state hooks (`[[hooks.groups]]`, `[[hooks.users]]`,
+    `[[hooks.openrc_services]]`) for accounts and OpenRC enablement links, which
+    already run post-sequence from installed package sidecars;
+  - existing `pkg profile` concept — decide whether machine maps extend `pkg
+    profile` or form a thin layer above it rather than duplicating profiles.
+
+Key design constraints to preserve when designing:
+- Keep it simpler than Nix: plain declarative text/TOML with explicit paths and
+  content, shallow per-machine overrides at most, no deep module inheritance or
+  type-lattice validation in `pkg`.
+- Conffile semantics stay authoritative: user-modified conffiles (Part A) must
+  never be silently overwritten by map convergence. Drift reporting should
+  distinguish "managed by map and differs from desired content" from "user
+  conffile intentionally preserved by `pkg`".
+- Ownership boundary is explicit: define which packages/services a map manages
+  so applying a map never unexpectedly `remove`s or `autoremove`s packages the
+  user installed by hand outside the map, unless the user asks for strict mode.
+- Drift check (`status`/`diff`) is read-only and side-effect free; `apply` is
+  transactional and reports exactly which packages/configs/services will change
+  before committing.
+
+Open questions for when revisited: map file location and format
+(`/etc/pkg/maps/<name>.toml` vs repository-provided maps plus local overrides),
+exact interplay with `pkg profile`, whether services are declared per map or
+rely purely on `openrc_services` hooks, and how drift handles manual local edits
+to map-managed packages between applies.
+
+### 2. Hardware-aware package/driver map (also aligned with project)
+
+Maps hardware identity on a machine (PCI/USB vendor:device IDs, kernel
+`modules.alias` modaliases, ACPI/device-tree compatible strings, CPU features)
+to candidate kernel modules, firmware packages, and graphics/display driver
+recipes. Useful directly for the live USB image builder and the FreeBSD-style
+installer: select hardware-matched driver/firmware packages offline, verify
+boot-critical drivers are present before committing an install, and tailor
+images to target machines without bundling every firmware blob. Open questions:
+curated recipe metadata vs generated mapping, keeping mappings current across
+kernel/recipe `watch.toml` bumps, and safe offline fallback plus explicit
+warning on unknown hardware. A natural consumer could be the declarative map in
+section 1 (hardware map feeding package choices into a machine's desired map).
+
+### 3. Lower-priority later idea: live-system query map (interpretation 1)
+
+Owner views this as a smaller detail for later. A derived read-only view/index
+relating packages, store paths, files, conffiles, hooks, services, and ABI links
+for faster or richer queries and pre-transaction impact previews. If ever built,
+treat it purely as a rebuildable cache/view over the SQLite DB and store
+manifests — never a second source of truth.
 
 ## Rejected: rename recipe metadata to `.pkg` and `.watch`
 
