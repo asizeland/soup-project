@@ -8,4 +8,7 @@ This means that soon some more verification can be obtained, this way ensuring t
 
 ## Libreoffice, lutris and multilib 32 bit comming soon to ports tree.
 
+## Documentation will be recieving a large update soon.
+I intend on making documentation be generally more comprehensive and concise.
+
 ## Installer will have certain limitations due to current distribution constraints.
