@@ -443,16 +443,19 @@ All configuration lives under `/etc/pkg/`:
 [cache]
 compiler = "ccache"
 
-# Build parallelism.
+# Build parallelism and build-tree retention.
 #   jobs         — total compile jobs across the machine (the
 #                  scheduler's token pool). Default: your core count.
 #   max_pkg_jobs — per-package `make -j` cap. Default: 4.
 #   opt_level    — the optimization level every package is built with:
 #                  "o0" | "o1" | "o2" (default) | "o3" | "os".
+#   keep_scratch — keep <name>-scratch after successful activation.
+#                  Default: false. (A non-boolean value is an error.)
 [build]
 jobs = 12
 max_pkg_jobs = 6
 opt_level = "o2"
+keep_scratch = false
 
 # Relocate state paths from their FHS defaults. Keys are the default
 # absolute paths; values must be absolute. Rarely needed.
@@ -842,11 +845,34 @@ libraries until they are restarted.
 
 # pkg clean --cache      # clear the reusable build-artifact cache
 
+# pkg clean --scratch   # delete retained build scratch workspaces (alias: --build)
+
 ```
 
 Ordinary `pkg clean` keeps installed builds and builds referenced by up to
-five recent restorable generations. `pkg clean --garbage` releases those undo
-holds and warns which generations will stop being restorable.
+five recent restorable generations, and also reports the retained build-scratch
+size. `pkg clean --garbage` releases those undo
+holds and warns which generations will stop being restorable. `pkg clean --scratch`
+deletes only `<build_root>/*-scratch` directories (it leaves `debug/` workspaces
+and `quarantine/` trees alone); you can combine `--scratch` and `--cache`.
+
+### Build scratch and `keep_scratch`
+
+A canonical build's `<name>-scratch` directory is deleted once that package's
+store commit and activation succeed. If a build, check, linkage scanner gate, or
+activation fails, its scratch directory is kept and the failure report prints
+its path, how to inspect or debug it, and how to clean it. Inspect the retained
+path directly with shell tools, or run `pkg debug-shell <name>` to open a
+separate sandboxed debug workspace (which is retained on exit and never touched
+by `pkg clean --scratch`). Rebuilding the same package replaces its previous
+retained scratch, and a successful rebuild deletes it. Reclaim all retained
+canonical scratch immediately with `pkg clean --scratch` (or `pkg clean --build`).
+
+To keep successful build trees for manual debugging, pass `--keep-scratch` to
+`pkg build` or `pkg install` (also `pkg upgrade`), or set
+`[build] keep_scratch = true` in `/etc/pkg/config.toml`. The flag and config
+setting combine: either one turns retention on. Cache hits from the personal
+artifact cache do not create build scratch.
 
 **Current limitation:** after those stored builds are removed, undo cannot yet
 rebuild them. The `--rebuild-missing` option explains the missing directories

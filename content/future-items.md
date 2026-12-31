@@ -153,43 +153,6 @@ build can remain a developer mode, but normal installation should consume the
 verified base image. Extend the same image-building path to produce VM images
 and installation ISOs so all three formats test the same package set.
 
-## Deferred design proposal: clean build scratch by default
-
-Today `pkg` keeps every build's `*-scratch` workspace after normal installs. On
-the reference Dell laptop these accumulated to ~15 GB across 188 scratch
-directories (`gcc-scratch` ~3.1 GB, `linux-scratch` ~2.7 GB) on top of a small
-source/artifact cache. For desktop and gaming users, retaining every build tree
-costs substantial disk space without helping normal package installs.
-
-Key rationale: cache hits come from the **artifact cache and store** (keyed by
-ABI/option tags), not from build scratch, and new package versions unpack fresh
-source anyway. Cleaning successful builds' scratch therefore does not slow down
-ordinary installs or updates. It also reduces SSD write amplification because
-unflushed object-file pages can be discarded before writeback rather than flushed
-to NAND only to be deleted later. (Reducing disk I/O *during* compilation itself
-is a separate concern — e.g. tmpfs build roots trading RAM/swap pressure.)
-
-Proposed behaviour (requires a specification amendment to build-phase lifecycle
-and `pkg clean` before changing code):
-
-- Clean a package's scratch **only after its store commit and activation succeed**.
-  Never delete scratch for failed `build`, `check`, scanner-gate, or activation
-  failures — keep those trees for debugging.
-- When a failure leaves scratch behind, print the workspace path, how to inspect
-  or resume it (`pkg debug-shell`), and how to clean it. Bound retained failure
-  scratch: prune older scratch for the same package name when a new build of that
-  package succeeds, and/or expire retained scratch after a configured age.
-- Opt-in retention for manual debugging: `--keep-scratch` on `pkg build` /
-  `pkg install`, `[build] keep_scratch = true` in `/etc/pkg/config.toml`, and
-  always retain workspaces for explicit `pkg debug-shell` sessions.
-- Add `pkg clean --build` (or `--scratch`) to reclaim retained build workspaces on
-  demand, and report retained build-scratch size in `pkg clean` output alongside
-  store and cache reclamation.
-- Concurrency guardrail: key scratch directories by build/job identity (not only
-  `<name>-scratch`) so with `max_pkg_jobs > 1` one worker never deletes another
-  worker's active tree, and only remove a tree when no active job or
-  `debug-shell` session references it.
-
 ## Proposed direction: system-aware map (declarative machine map)
 
 Owner-clarified meaning of "system aware map": primarily a **declarative map of a
@@ -264,21 +227,3 @@ relating packages, store paths, files, conffiles, hooks, services, and ABI links
 for faster or richer queries and pre-transaction impact previews. If ever built,
 treat it purely as a rebuildable cache/view over the SQLite DB and store
 manifests — never a second source of truth.
-
-## Rejected: rename recipe metadata to `.pkg` and `.watch`
-
-Keep the established layout:
-
-```text
-foobar/
-├── pkg-meta.toml
-├── watch.toml
-└── files/
-    └── 0001-fix-something.patch
-```
-
-`pkg-meta.toml` and `watch.toml` describe their purpose and format. `.pkg`
-would suggest a package artifact, while `.watch` hides the TOML format.
-Renaming would also require changes to every recipe, parser, repository tool,
-and documentation example without adding capability. Recipe directories and
-`files/` already provide the desired organization for patches.

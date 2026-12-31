@@ -420,8 +420,11 @@ The bubblewrap build profile becomes explicit and versioned (`/usr/lib/pkg/sandb
   baseline, visibly, in its build script.
 - **Pristine scratch, always.** Every canonical build starts from a fresh scratch dir — no incremental build-tree
   reuse (autotools caches bake in the previous build's answers). The sanctioned reuse mechanisms are the
-  artifact cache (§7.9.5) and the compiler cache (§7.9.6), both content-keyed. Retained incremental trees exist only
-  as non-canonical interactive debug workspaces (§7.11), never as package artifacts.
+  artifact cache (§7.9.5) and the compiler cache (§7.9.6), both content-keyed. Interactive debug workspaces (§7.11)
+  are non-canonical and never package artifacts. A canonical `<name>-scratch` tree is **deleted by default once
+  that package's store commit and activation succeed**; it is retained on build, check, scanner-gate, or activation
+  failure, or when retention is requested (`--keep-scratch` or `[build] keep_scratch = true`, §7.9.1). Cache hits
+  create no scratch tree.
 
 Two consequences recipe authors meet early, both deliberate: anything a build needs must be a *declared*
 dep (undeclared linkage fails the §8 gate), and nothing may rely on `/usr/include` or `/usr/lib` existing in
@@ -668,8 +671,17 @@ phase and load (configure is serial, holds 1 token). *(v15 Δ §4)* The two knob
 configuration in `/etc/pkg/config.toml`, under `[build]`: **`jobs`** — the token pool's size, i.e. the total
 compile jobs Yakimo may run at once (default `ncpu`); **`max_pkg_jobs`** — the per-package cap on
 `inner_jobs` (default 4); **`opt_level`** — the declared optimization profile (§4.3, default `o2`), the
-bounded exception to the no-arbitrary-flags rule, mixed into every non-glibc `abi_tag`. `--jobs` on `pkg
-build`/`pkg install` overrides the pool for that invocation. Builds
+bounded exception to the no-arbitrary-flags rule, mixed into every non-glibc `abi_tag`; **`keep_scratch`** — a
+boolean (default `false`; a non-boolean value is a hard config error) that retains canonical `<name>-scratch` trees
+after successful activation. `--jobs` on `pkg build`/`pkg install` overrides the pool for that invocation.
+`--keep-scratch` on `pkg build`/`pkg install` (also `pkg upgrade`, via shared transaction flags) forces retention for
+that invocation; it can only turn retention on, never override `keep_scratch = true` back to cleanup. When a build,
+check, scanner-gate, or activation failure leaves `<name>-scratch` behind, the failure report prints the retained
+scratch path, how to inspect it directly or debug further with `pkg debug-shell <name>` (or `pkg debug-shell
+'<recipe-dir>'` for local-recipe builds; `debug-shell` creates or resumes its own separate workspace under
+`<build_root>/debug/` and always retains it), and how to reclaim it with `pkg clean
+--scratch` (or by removing that path). A subsequent source build of the same package name replaces its previous
+retained `<name>-scratch` and deletes it if the new build succeeds. Builds
 run in a dedicated cgroup v2 subtree: `cpu.weight=50` (under contention the cascade gets ~1/3 of CPU; idle,
 everything — **weights, not quotas**), `cpu.max=75%` only while a user session is active, `io.weight=50`,
 `memory.high = RAM − 2 GiB`, `nice 10`, `ionice` best-effort 7.
@@ -1580,6 +1592,15 @@ verification passes, and refuses when the running glibc version ≠ the DB-recor
 
 **Cache** *(v14 Δ §5)*. `pkg clean --cache` prunes the personal artifact cache (§7.9.5).
 
+**Build scratch**. `pkg clean --scratch` (alias `pkg clean --build`) removes retained canonical `<build_root>/*-scratch`
+directories and reports the reclaimed count and size; it never touches `<build_root>/debug/` (debug workspaces are
+removed only by `pkg debug-shell --remove-tree`, §7.11) or `<build_root>/quarantine/`. It can be combined with
+`--cache`; `--scratch` alone reclaims build scratch without pruning store directories. Ordinary `pkg clean` also
+reports the currently retained build-scratch size. Concurrency safety: scratch removal after success runs on the
+scheduler thread only after that node's worker thread has finished and its store commit + activation have succeeded,
+and canonical build and clean commands hold the global exclusive lock for their duration so they never overlap a
+concurrent `pkg clean` or another canonical build in a separate process.
+
 ---
 
 ## 13. Init System Integration
@@ -1708,11 +1729,12 @@ pkg sync
     Fetch and verify the latest repository index. See §10.6.
 
 pkg install <n>[@<version>][+<abi>] [--opt <name=value>]... [--no-repro-check]
-            [--quiet|--verbose]
+            [--keep-scratch] [--quiet|--verbose]
     Install a package. Always a source build (§10.2); the personal artifact
     cache (§7.9.5) may satisfy it transparently.
     --opt           Transaction-scoped option override (§4.3); not persisted.
     --no-repro-check  Skip the critical-set double build (§10.5.6).
+    --keep-scratch  Retain <name>-scratch even after successful activation (§7.9.1).
     --quiet         Hide routine package progress as well as compiler output.
     --verbose       Stream numbered stdout/stderr lines with available progress.
     Exit: 0 (success), 1 (resolution failure), 2 (build failure), 3 (gate failure —
@@ -1726,9 +1748,11 @@ pkg install <recipe-dir> [...]
     Build and install explicitly supplied local recipes without repository setup.
     Local dependencies may be supplied as additional directories. See §10.9.
 
-pkg build <n>[@<version>] [--no-cache] [--quiet|--verbose]
-pkg build <recipe-dir> [--no-cache] [--quiet|--verbose]
+pkg build <n>[@<version>] [--no-cache] [--keep-scratch] [--quiet|--verbose]
+pkg build <recipe-dir> [--no-cache] [--keep-scratch] [--quiet|--verbose]
     Force source build. The path form reads a local recipe directly.
+    --keep-scratch  Retain <name>-scratch even after successful activation (§7.9.1).
+    On failure, retained <name>-scratch is reported with debug and cleanup hints.
 
 pkg debug-shell <name-or-recipe> [--phase prepare|compile|check|install]
 pkg debug-shell --resume <name-or-recipe> [--export <dir>]
@@ -1817,8 +1841,11 @@ pkg apply-pending-restarts
     Restart services affected by a glibc category-1 patch, in dependency order.
     Unmapped processes are listed, not touched (§3.7).
 
-pkg clean [--garbage] [--cache]
+pkg clean [--garbage] [--cache] [--scratch]
     Prune unreferenced versioned directories. Generation-aware (§12).
+    --scratch       Reclaim retained <build_root>/*-scratch dirs (alias: --build).
+    --cache         Reclaim the personal artifact cache (combinable with --scratch).
+    Ordinary `pkg clean` also reports retained build-scratch size.
 
 pkg history [--json] [<gen>]
     Show transaction generations; cascades appear as one logical operation.

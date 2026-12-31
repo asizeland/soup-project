@@ -211,7 +211,7 @@ Sources live in `/var/cache/pkg/sources/` under `<sha256>-<basename>`. Existing 
 
 `pkg fetch <name-or-path>` performs this fetch/verify step without running a build. An all-local build plan does not require a synced recipe manifest. A mixed plan still requires it for repository-backed dependencies.
 
-The build then creates fresh scratch and `$PKGDIR` directories and copies the verified sources into scratch under the basename or declared `filename` that recipes expect. Scratch is never incrementally reused; sanctioned reuse happens at the artifact-cache or compiler-cache layer.
+The build then creates fresh scratch and `$PKGDIR` directories and copies the verified sources into scratch under the basename or declared `filename` that recipes expect. Scratch is never incrementally reused; sanctioned reuse happens at the artifact-cache or compiler-cache layer. By default, `<name>-scratch` is deleted on the scheduler thread once that package's store commit and activation succeed; it is retained on build, check, scanner-gate, or activation failure (the failure report prints the retained path plus debug and cleanup commands), or when `--keep-scratch` / `[build] keep_scratch = true` opts into retention.
 
 **Current limitation:** the source fetcher uses its HTTP client directly. Although a network-capable Fetch sandbox profile exists, neither `pkg fetch` nor the build's fetch stage invokes it. The mandatory controls currently in force are the manifest entry, URL scheme, digest, and download limits—not origin restriction enforced by a network sandbox.
 
@@ -344,7 +344,7 @@ Removal constructs a target set equal to the current set minus the selected pack
 
 ### 3.3 Store cleanup
 
-Ordinary `pkg clean` keeps installed store directories and directories referenced by up to five recent restorable generations. It removes other store directories. `--garbage` releases the generation hold and warns that history may cease to be restorable. `--cache` instead clears the personal artifact cache.
+Ordinary `pkg clean` keeps installed store directories and directories referenced by up to five recent restorable generations. It removes other store directories, and also prints the total size of retained canonical build-scratch trees. `--garbage` releases the generation hold and warns that history may cease to be restorable. `--cache` instead clears the personal artifact cache. `--scratch` (alias `--build`) reclaims only top-level `<build_root>/*-scratch` directories and prints the pruned count and reclaimed size; it can be combined with `--cache` and never touches `debug/` or `quarantine/` trees.
 
 The five-generation hold is currently hardcoded; the specification's configurable hold count is not read. The current cleanup reference set also does not include environment roots or the pending-rebuild name file, despite those pins being part of the intended design.
 

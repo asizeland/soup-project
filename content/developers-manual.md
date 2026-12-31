@@ -212,7 +212,7 @@ These are default paths; most package-state paths pass through
 | `/var/lib/pkg/lock` | Shared/exclusive coordination from `pkg-db/src/lock.rs` |
 | `/usr/lib/pkg/.store/` | amd64 package trees; each has `.pkg-store-manifest` and normally `.pkg-recipe-manifest.toml` |
 | `/usr/lib32/pkg/.store/` | Parallel i686 store root |
-| `/var/lib/pkg/build/` | Per-node scratch/`PKGDIR` trees and reproducibility quarantine |
+| `/var/lib/pkg/build/` | Canonical `<name>-scratch`/`PKGDIR` trees (scratch deleted after successful activation by default), `debug/` workspaces, and reproducibility quarantine |
 | `/var/lib/pkg/cache/` | Personal tar+zstd artifact cache from `pkg-build/src/cache.rs` |
 | `/var/cache/pkg/sources/` | CLI's verified source cache |
 | `/var/cache/pkg/index/` | CLI's `index.json`, `recipe-manifest.toml`, `security.json`, and sync metadata |
@@ -386,7 +386,15 @@ defaults to host parallelism; `[build] max_pkg_jobs` defaults to four and become
 Worker threads perform cache lookup and recipe phases but no DB access. The
 scheduler thread owns the `rusqlite::Connection`, performs activation, records
 history/metadata, and turns structured `GateUndeclared` errors into provider
-hints. Failures block only the failed node's transitive in-plan dependents;
+hints. After a non-cache build's activation succeeds, the scheduler thread also
+deletes `<name>-scratch` unless `SchedConfig::keep_scratch` is set (from
+`[build] keep_scratch` or `--keep-scratch`, OR'd together). On build/check/gate or
+activation failure, `FailedBuild::scratch_dir` carries the retained scratch path
+when one exists, and `Report::format_failures` appends its path plus
+`debug-shell` and `pkg clean --scratch` hints. Canonical builds and `pkg clean`
+hold the global exclusive lock for their duration, so scratch cleanup and
+`pkg clean --scratch` never overlap a running canonical worker in another process.
+Failures block only the failed node's transitive in-plan dependents;
 independent work continues. OOM-like logs cause one retry at half the granted
 job count. `Report`/`NodeOutcome` summarize activated, cached, failed, blocked,
 and pruned nodes.
@@ -548,8 +556,11 @@ actually restore/rebuild them.
 Removal and autoremove construct a target `ActivationSet` and use the same
 activation core. Link and runtime edges block removal; build edges do not.
 `pkg clean` keeps installed trees and trees referenced by up to five recent
-restorable generations. `--garbage` releases that hold; `--cache` clears the
-personal artifact cache. Environment roots and deferred-name state are not
+restorable generations and prints retained build-scratch size. `--garbage` releases that hold; `--cache` clears the
+personal artifact cache. `--scratch` (alias `--build`) calls
+`orchestrator::clean_build_scratch` to remove only top-level `*-scratch` directories
+under `build_root` (leaving `debug/` and `quarantine/` untouched), and can be
+combined with `--cache`. Environment roots and deferred-name state are not
 currently included in that keep set despite comments describing that goal.
 
 `pkg db check` combines `integrity_check`, per-architecture `scan_store`, and
@@ -740,6 +751,7 @@ sandboxed builds, SQLite, and activation together:
 | `e2e/options.sh` | Option identities and environment, config precedence/includes, GC/undo interaction, parallelism config |
 | `e2e/dkms.sh` | Driver/new-kernel reconciliation, job propagation, nonfatal module-build failure, persistent logs |
 | `e2e/debug-shell.sh` | Real sandbox shell, retained edits, phase advance, source/recipe patch export, no canonical artifacts |
+| `e2e/scratch-retention.sh` | Post-activation scratch deletion, failure scratch retention and hints, `--keep-scratch` and `[build] keep_scratch`, `pkg clean --scratch`/`--build` |
 | `e2e/hooks.sh` | Coalesced target-root hooks, persistent failure/log/retry, remove/undo/rebuild, v3-generation compatibility |
 | `e2e/real-package.sh` | Real pinned zlib and a linked consumer; needs network on a cache miss |
 | `e2e/real-binary.sh` | Real Discord vendor-blob repackaging and relaxed linkage warnings; needs network on a cache miss |
